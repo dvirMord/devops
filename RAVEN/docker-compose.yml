@@ -1,0 +1,59 @@
+name: raven
+
+services:
+  # Drone and channel registry; tells Wowza which video streams to pull
+  uav-manager:
+    build:
+      context: ../../uav-manager
+      dockerfile: ../devops/RAVEN/Docker/uav-manager/Dockerfile
+    container_name: uav-manager
+    ports:
+      - "3000:3000"
+    environment:
+      - WOWZA_HOST=host.docker.internal        # REST calls from inside the container
+      - WOWZA_PLAYBACK_HOST=localhost          # HLS link the browser opens
+      - WOWZA_REST_PORT=8087
+      - WOWZA_STREAMING_PORT=1936
+      - WOWZA_USERNAME=${WOWZA_USERNAME}
+      - WOWZA_PASSWORD=${WOWZA_PASSWORD}       # from .env next to this file
+    networks:
+      - raven-net
+
+  # Live Telemetry Streamer - the only service that reads Kafka
+  lts:
+    build:
+      context: ../../lts/lts/lts
+      dockerfile: ../../../devops/RAVEN/Docker/lts/Dockerfile
+    container_name: lts
+    depends_on:
+      - uav-manager
+    ports:
+      - "5094:5094"     # REST API (getFrame)
+      - "18080:18080"   # TCP gateway for the engine
+    environment:
+      - KafkaConsumer__BootstrapServers=kafka:29092
+      - UavManager__BaseUrl=http://uav-manager:3000
+      - StreamGateway__Ip=0.0.0.0
+    networks:
+      - raven-net
+
+  # Matches a clicked video frame to the telemetry of the same moment
+  synchronizer:
+    build:
+      context: ../../synchronizer/synchronizer/synchronizer
+      dockerfile: ../../../devops/RAVEN/Docker/synchronizer/Dockerfile
+    container_name: synchronizer
+    ports:
+      - "5150:5150"
+    environment:
+      - LtsApi__BaseUrl=http://lts:5094
+    depends_on:
+      - lts
+    networks:
+      - raven-net
+
+networks:
+  # the network Kafka and the simulators already live on
+  raven-net:
+    name: kafka_default
+    external: true
