@@ -1,5 +1,5 @@
 // Creates the archive collections and indexes. Safe to run again.
-if (db.getName() !== "raven_archive_test") {
+if (db.getName() !== "raven_archive") {
   print(`Refusing to run on "${db.getName()}"`);
   quit(1);
 }
