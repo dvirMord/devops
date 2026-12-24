@@ -52,6 +52,19 @@ services:
     networks:
       - raven-net
 
+  # Saves every telemetry packet from Kafka to the archive database
+  mongo-consumer:
+    build:
+      context: ../../mongo-consumer
+      dockerfile: ../devops/RAVEN/Docker/mongo-consumer/Dockerfile
+    container_name: mongo-consumer
+    restart: unless-stopped
+    environment:
+      - Kafka__BootstrapServers=kafka:29092
+      - Mongo__ConnectionString=mongodb://host.docker.internal:27017
+    networks:
+      - raven-net
+
 networks:
   # the network Kafka and the simulators already live on
   raven-net:
