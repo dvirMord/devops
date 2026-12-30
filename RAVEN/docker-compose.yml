@@ -65,6 +65,34 @@ services:
     networks:
       - raven-net
 
+  # Reads the archive: old telemetry, and the videos that Wowza recorded
+  archive-service:
+    build:
+      context: ../../archive-service
+      dockerfile: ../devops/RAVEN/Docker/archive-service/Dockerfile
+    container_name: archive-service
+    restart: unless-stopped
+    ports:
+      - "5200:5200"
+    environment:
+      - Mongo__ConnectionString=mongodb://host.docker.internal:27017/?serverSelectionTimeoutMS=5000
+      - UavManager__BaseUrl=http://uav-manager:3000
+      - LiveStream__Host=host.docker.internal   # uav-manager gives links with localhost
+      - Recordings__Folder=/recordings
+      - Wowza__BaseUrl=http://host.docker.internal:8087
+      - Wowza__Username=${WOWZA_USERNAME}
+      - Wowza__Password=${WOWZA_PASSWORD}
+    volumes:
+      # read only, so the service can never change or delete a recording
+      - type: bind
+        source: ${WOWZA_CONTENT_FOLDER}
+        target: /recordings
+        read_only: true
+    depends_on:
+      - uav-manager
+    networks:
+      - raven-net
+
 networks:
   # the network Kafka and the simulators already live on
   raven-net:
