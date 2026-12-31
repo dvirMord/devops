@@ -16,6 +16,7 @@ services:
       - WOWZA_STREAMING_PORT=1936
       - WOWZA_USERNAME=${WOWZA_USERNAME}
       - WOWZA_PASSWORD=${WOWZA_PASSWORD}       # from .env next to this file
+      - RECORDING_MINUTES=3                    # short files, so a recording enters the archive quickly
     networks:
       - raven-net
 
