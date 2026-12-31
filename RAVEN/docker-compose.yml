@@ -47,6 +47,7 @@ services:
       - "5150:5150"
     environment:
       - LtsApi__BaseUrl=http://lts:5094
+      - ArchiveApi__BaseUrl=http://archive-service:5200
     depends_on:
       - lts
     networks:
